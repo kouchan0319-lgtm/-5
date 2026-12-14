@@ -1,75 +1,62 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>GOLI-TECH 売上管理</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#edf3ef;color:#20352a;font:16px Arial,sans-serif}
 main{max-width:1100px;margin:auto;padding:14px}
 header{background:#17643d;color:white;padding:22px;border-radius:14px}
-h1{margin:0 0 10px}h2{font-size:20px}
+h1{margin:0 0 10px;font-size:25px}
+h2{font-size:20px}
 section,.stat{background:white;padding:16px;border-radius:12px;margin:12px 0}
 label{display:block;font-weight:bold;margin:12px 0 6px}
-input,select,button{font:inherit;padding:12px;border:1px solid #bbc9bf;border-radius:8px}
-input,select{width:100%}
+input,select,button{font:inherit;padding:11px;border:1px solid #bbc9bf;border-radius:8px;min-width:0}
+input,select{width:100%;background:white}
 button{cursor:pointer;background:white;margin:4px}
 .green{background:#17643d;color:white}
 .red{background:#c73535;color:white}
 .full{width:100%;margin:12px 0}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1;min-width:0}
-.summary,.graphs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.graphs section{min-width:0;padding:12px}
 .stat{text-align:center;padding:14px 5px}
-.big{font-size:clamp(16px,3vw,28px);font-weight:bold;overflow-wrap:anywhere}
+.big{font-size:clamp(16px,4vw,28px);font-weight:bold;overflow-wrap:anywhere}
 .orange{color:#dc801e}
 .minus{color:#c73535}
 .plus{color:#17643d}
-svg{width:100%;max-width:200px;display:block;margin:auto}
-.legend{font-size:14px;margin:10px 0}
-.dot{display:inline-block;width:12px;height:12px;margin-right:6px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:8px 4px;border-bottom:1px solid #ddd;text-align:left;overflow-wrap:anywhere}
-.record{padding:12px 0;border-bottom:1px solid #ddd}
+.pie{width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;margin:12px auto;background:#ddd}
+.legend{font-size:13px;margin:9px 0;border-left:7px solid;padding-left:6px;overflow-wrap:anywhere}
+.record{padding:12px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+.line{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #ddd}
 small{color:#65736b}
 [hidden]{display:none!important}
-#printDetails{display:none}
-
-/* 一棟請負の数字を右横に表示 */
+.parts{display:flex;gap:3px}
+.parts button{padding:10px;width:33px;margin:0}
+.parts .active{background:#17643d;color:white}
 .contractRow{display:flex;gap:6px;align-items:center}
-.contractRow>select{flex:1;min-width:0}
-.partButtons{display:flex;gap:3px;flex-shrink:0}
-.partButtons button{
- width:35px;padding:12px 0;margin:0;
-}
-.partButtons button.active{
- background:#17643d;color:white;border-color:#17643d;
-}
-
-@media(max-width:750px){
-.graphs{grid-template-columns:1fr}
-}
+.contractRow select{flex:1;min-width:0}
+#status{font-weight:bold}
 @media print{
 @page{size:A4 portrait;margin:10mm}
 body{background:white;font-size:11px}
-main{padding:0}
 .noPrint{display:none!important}
-#printDetails{display:block}
-.graphs{grid-template-columns:repeat(3,minmax(0,1fr))}
-.graphs section{padding:8px;border:1px solid #ddd;break-inside:avoid}
-svg{max-width:120px}
-.legend{font-size:10px}
-.big{font-size:16px}
-h2{font-size:14px}
-tr{break-inside:avoid}
+main{padding:0}
+.graphs section{break-inside:avoid;border:1px solid #ddd}
+.pie{max-width:120px}
+button{display:none}
 *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style>
 </head>
 <body>
 <main>
+
 <section class="noPrint">
 <label>言語 / Language</label>
 <select id="language">
@@ -80,206 +67,842 @@ tr{break-inside:avoid}
 
 <header>
 <h1 id="companyTitle">株式会社ゴリテック</h1>
-<div data-t="subtitle"></div>
+<div data-t="施工・売上・収支管理"></div>
 <div id="reportMonth"></div>
 </header>
 
 <section class="noPrint">
 <div class="row">
-<button data-t="prev" onclick="moveMonth(-1)"></button>
+<button onclick="moveMonth(-1)">◀</button>
 <strong id="monthTitle"></strong>
-<button data-t="next" onclick="moveMonth(1)"></button>
+<button onclick="moveMonth(1)">▶</button>
 </div>
-<button class="full" data-t="settings" onclick="$('settings').hidden=!$('settings').hidden"></button>
+<button class="full" data-t="会社設定" onclick="$('settings').hidden=!$('settings').hidden"></button>
 <div id="settings" hidden>
-<label data-t="company"></label>
+<label data-t="会社名"></label>
 <input id="companyInput">
-<button class="green full" data-t="saveSettings" onclick="saveCompany()"></button>
+<div id="priceSettings"></div>
+<button class="green full" data-t="設定を保存" onclick="saveSettings()"></button>
 </div>
 </section>
 
 <section class="noPrint">
 <h2 id="formTitle"></h2>
 <form id="entryForm">
-<label data-t="date"></label>
+<label data-t="日付"></label>
 <input id="date" type="date" required>
-<label data-t="type"></label>
-<select id="group"></select>
-<label data-t="category"></label>
 
+<label data-t="登録区分"></label>
+<select id="group"></select>
+
+<label id="categoryLabel"></label>
 <div class="contractRow">
 <select id="category"></select>
-<div id="partArea" class="partButtons" hidden>
-<button type="button" data-part="1" onclick="choosePart('1')">1</button>
-<button type="button" data-part="2" onclick="choosePart('2')">2</button>
-<button type="button" data-part="3" onclick="choosePart('3')">3</button>
-<button type="button" data-part="4" onclick="choosePart('4')">4</button>
+<div id="partArea" class="parts" hidden>
+<button type="button" onclick="choosePart(1)">1</button>
+<button type="button" onclick="choosePart(2)">2</button>
+<button type="button" onclick="choosePart(3)">3</button>
+<button type="button" onclick="choosePart(4)">4</button>
 </div>
 </div>
 
-<label data-t="site"></label>
+<label data-t="現場名・内容"></label>
 <input id="site">
-<label id="priceLabel"></label>
-<input id="price" type="number" min="1" step="1" required>
 
-<div id="quantityArea">
-<label data-t="quantity"></label>
-<input id="quantity" type="number" min="1" step="1" value="1" required>
-</div>
+<label data-t="単価（税込・円）"></label>
+<input id="price" type="number" inputmode="numeric" min="1" step="1" required>
 
-<label data-t="total"></label>
+<label data-t="数量・件数"></label>
+<input id="quantity" type="number" inputmode="numeric" min="1" step="1" value="1" required>
+
+<label data-t="合計金額（税込）"></label>
 <div class="big" id="preview">0円</div>
+
 <button class="green full" type="submit" id="saveButton"></button>
-<button class="full" type="button" id="cancelButton" data-t="cancel" onclick="resetForm()" hidden></button>
+<button class="full" type="button" id="cancelButton" data-t="編集キャンセル" onclick="resetForm()" hidden></button>
 </form>
 <p id="status"></p>
 </section>
 
 <div class="summary">
-<div class="stat"><span data-t="revenue"></span><div class="big orange" id="totalIncome"></div></div>
-<div class="stat"><span data-t="spending"></span><div class="big minus" id="totalExpense"></div></div>
-<div class="stat"><span data-t="profit"></span><div class="big plus" id="totalProfit"></div></div>
+<div class="stat">
+<span data-t="収入合計"></span>
+<div class="big orange" id="totalIncome"></div>
+</div>
+<div class="stat">
+<span data-t="支出合計"></span>
+<div class="big minus" id="totalExpense"></div>
+</div>
+<div class="stat">
+<span data-t="利益"></span>
+<div class="big plus" id="totalProfit"></div>
+</div>
 </div>
 
 <div class="graphs">
-<section><h2 data-t="incomeChart"></h2><div id="incomeChartBody"></div></section>
-<section><h2 data-t="deductionChart"></h2><div id="deductionChartBody"></div></section>
-<section><h2 data-t="balanceChart"></h2><div id="balanceChartBody"></div></section>
+<section>
+<h2 data-t="① 収入グラフ"></h2>
+<div id="incomeChart"></div>
+</section>
+<section>
+<h2 data-t="② 赤点グラフ"></h2>
+<div id="deductionChart"></div>
+</section>
+<section>
+<h2 data-t="③ 経費グラフ"></h2>
+<div id="expenseChart"></div>
+</section>
+<section>
+<h2 data-t="④ 総合収支グラフ"></h2>
+<div id="balanceChart"></div>
+</section>
 </div>
 
 <section>
-<h2 data-t="expenseBreakdown"></h2>
-<div id="expenseDetails"></div>
-<small data-t="taxNote"></small>
+<h2 data-t="月間収支明細"></h2>
+<div id="details"></div>
 </section>
 
-<section class="noPrint">
-<h2 data-t="savedRecords"></h2>
+<section>
+<h2 data-t="登録済み明細"></h2>
 <div id="records"></div>
 </section>
 
-<section id="printDetails">
-<h2 data-t="monthlyDetails"></h2>
-<div id="printTable"></div>
+<section class="noPrint">
+<h2 data-t="ファイル保存"></h2>
+<div class="row">
+<button class="green" data-t="CSV保存" onclick="exportCSV()"></button>
+<button class="red" data-t="PDF保存" onclick="window.print()"></button>
+</div>
+<div class="row">
+<button data-t="バックアップ" onclick="backup()"></button>
+<button data-t="データ復元" onclick="$('restoreFile').click()"></button>
+</div>
+<input id="restoreFile" type="file" accept=".json,application/json" hidden>
+<small data-t="端末内に自動保存されます。定期的にバックアップしてください。"></small>
 </section>
 
-<section class="noPrint">
-<h2 data-t="files"></h2>
-<div class="row">
-<button class="green" data-t="csv" onclick="exportCSV()"></button>
-<button class="red" data-t="pdf" onclick="window.print()"></button>
-</div>
-<div class="row">
-<button data-t="backup" onclick="backup()"></button>
-<button data-t="restore" onclick="$('restoreFile').click()"></button>
-</div>
-<input type="file" id="restoreFile" accept=".json,application/json" hidden>
-<p><small data-t="storageNote"></small></p>
-</section>
 </main>
 
 <script>
 "use strict";
-const KEY="golitech_sales_v3";
-const LANGKEY="golitech_language";
+
 const $=id=>document.getElementById(id);
-const pad=n=>String(n).padStart(2,"0");
-const today=new Date();
-let year=today.getFullYear();
-let month=today.getMonth();
-let editing=null,lang="ja",blocked=false;
-let selectedPart="1";
+const KEY="golitech_sales_v3";
+const DRAFT=KEY+"_draft";
+const SETTINGS=KEY+"_settings";
+const LANGKEY="golitech_language";
 
 const categories={
- income:["土台","上棟","フレーミング","一棟請負","その他"],
- deduction:["土台マイナス","上棟マイナス","とびマイナス","施工ミスマイナス"],
- expense:["人件費","外注費","材料費","車両費","燃料費","高速代","保険料","事務経費","その他"]
+income:["土台","上棟","フレーミング","一棟請負","その他"],
+deduction:["土台マイナス","上棟マイナス","とびマイナス","施工ミスマイナス"],
+expense:["人件費","外注費","材料費","車両費","燃料費","ガソリン代","高速代","道具代","接待交際費","保険料","事務経費","その他"]
 };
-const prices={"土台":33000,"上棟":135000,"フレーミング":330000};
+
+const defaults={
+"土台":33000,
+"上棟":135000,
+"フレーミング":330000,
+"とびマイナス":25000,
+"一棟請負1":0,
+"一棟請負2":0,
+"一棟請負3":0,
+"一棟請負4":0
+};
+
 const colors={
- income:["#ef9b36","#db7025","#f4c44e","#ae591d","#d7ad79"],
- deduction:["#b82032","#e04646","#f18b8b","#8c253c"],
- expense:["#3386bc","#4ca4d0","#6bb9dc","#296f9f","#8ac9df","#517fbd","#95a8d5","#77b4a7","#a2a2a2"]
+income:["#ef9b36","#db7025","#f4c44e","#ae591d","#d7ad79"],
+deduction:["#b82032","#e04646","#f18b8b","#8c253c"],
+expense:["#3386bc","#4ca4d0","#6bb9dc","#296f9f","#8ac9df","#517fbd","#95a8d5","#77b4a7","#a2a2a2","#7766aa","#667788","#999999"]
 };
 
-const T={
- subtitle:["施工・売上・収支管理","Construction, Sales & Finance"],
- prev:["◀ 前月","◀ Previous"],
- next:["翌月 ▶","Next ▶"],
- settings:["会社設定","Company settings"],
- company:["会社名","Company name"],
- saveSettings:["設定を保存","Save settings"],
- date:["日付","Date"],
- type:["登録区分","Type"],
- category:["項目","Category"],
- contract:["一棟請負","Full-house contract"],
- site:["現場名・内容","Site / Description"],
- price:["単価（税込・円）","Unit price (JPY, tax included)"],
- amount:["金額（税込・円）","Amount (JPY, tax included)"],
- quantity:["数量・件数","Quantity"],
- total:["合計金額（税込）","Total (tax included)"],
- revenue:["売上合計","Total revenue"],
- spending:["支出合計","Total spending"],
- profit:["利益","Profit"],
- incomeChart:["① 収入グラフ","① Revenue chart"],
- deductionChart:["② 赤点グラフ","② Deduction chart"],
- balanceChart:["③ 総合収支グラフ","③ Financial chart"],
- expenseBreakdown:["支出内訳","Expense breakdown"],
- savedRecords:["登録済み明細","Saved transactions"],
- monthlyDetails:["月間収支明細（税込）","Monthly transactions"],
- files:["ファイル保存","File export"],
- csv:["CSV保存","Export CSV"],
- pdf:["PDF保存","Export PDF"],
- backup:["バックアップ","Backup"],
- restore:["データ復元","Restore data"],
- taxNote:["すべて税込。利益は登録金額から計算した概算です。","Tax included. Profit is an estimate."],
- storageNote:["データはブラウザ内に自動保存されます。定期的にバックアップしてください。","Data is saved in this browser. Back up regularly."],
- formTitle:["施工・収支登録","Add transaction"],
- editTitle:["登録内容の編集","Edit transaction"],
- save:["登録・自動保存","Save transaction"],
- saveEdit:["変更を保存","Save changes"],
- cancel:["編集キャンセル","Cancel edit"],
- edit:["編集","Edit"],
- delete:["削除","Delete"],
- empty:["登録された明細はありません。","No transactions this month."],
- saved:["保存しました ✓","Saved ✓"],
- deductionTotal:["赤点合計","Total deductions"],
- expenseTotal:["経費合計","Total expenses"],
- deficit:["赤字額","Deficit"],
- covered:["収入で賄えた支出","Covered spending"],
- income:["収入","Income"],
- deduction:["赤点・マイナス","Deductions"],
- expense:["経費","Expenses"],
- "土台":["土台","Foundation"],
- "上棟":["上棟","Erection"],
- "フレーミング":["フレーミング","Framing"],
- "一棟請負":["一棟請負","Full-house contract"],
- "その他":["その他","Other"],
- "土台マイナス":["土台マイナス","Foundation deduction"],
- "上棟マイナス":["上棟マイナス","Erection deduction"],
- "とびマイナス":["とびマイナス","Tobi deduction"],
- "施工ミスマイナス":["施工ミスマイナス","Workmanship deduction"],
- "人件費":["人件費","Labor"],
- "外注費":["外注費","Subcontractors"],
- "材料費":["材料費","Materials"],
- "車両費":["車両費","Vehicles"],
- "燃料費":["燃料費","Fuel"],
- "高速代":["高速代","Tolls"],
- "保険料":["保険料","Insurance"],
- "事務経費":["事務経費","Office costs"],
- invalid:["日付・金額・数量を確認してください。","Check date, price and quantity."],
- loadError:["保存データを読み込めません。バックアップから復元してください。","Cannot load saved data. Restore a backup."],
- saveError:["保存できませんでした。","Could not save data."],
- deleteConfirm:["この明細を削除しますか？","Delete this transaction?"],
- restoreConfirm:["現在のデータを置き換えますか？","Replace current data?"],
- restored:["復元しました。","Restored."],
- restoreError:["バックアップを読み込めませんでした。","Could not read backup."],
- unspecified:["未分類","Unclassified"]
+const EN={
+"施工・売上・収支管理":"Construction, Sales & Finance",
+"会社設定":"Company settings",
+"会社名":"Company name",
+"設定を保存":"Save settings",
+"日付":"Date",
+"登録区分":"Type",
+"施工種類":"Work type",
+"赤点種類":"Deduction type",
+"経費種類":"Expense type",
+"現場名・内容":"Site / Description",
+"単価（税込・円）":"Unit price (JPY, tax included)",
+"数量・件数":"Quantity",
+"合計金額（税込）":"Total (tax included)",
+"編集キャンセル":"Cancel edit",
+"収入合計":"Total revenue",
+"支出合計":"Total spending",
+"利益":"Profit",
+"① 収入グラフ":"① Revenue",
+"② 赤点グラフ":"② Deductions",
+"③ 経費グラフ":"③ Expenses",
+"④ 総合収支グラフ":"④ Balance",
+"月間収支明細":"Monthly balance",
+"登録済み明細":"Saved transactions",
+"ファイル保存":"File export",
+"CSV保存":"Export CSV",
+"PDF保存":"Export PDF",
+"バックアップ":"Backup",
+"データ復元":"Restore",
+"端末内に自動保存されます。定期的にバックアップしてください。":"Saved locally. Back up regularly.",
+"施工・収支登録":"Add transaction",
+"登録内容の編集":"Edit transaction",
+"登録・自動保存":"Save transaction",
+"変更を保存":"Save changes",
+"収入":"Revenue",
+"赤点・マイナス":"Deductions",
+"経費":"Expenses",
+"土台":"Foundation",
+"上棟":"Erection",
+"フレーミング":"Framing",
+"一棟請負":"Full-house contract",
+"その他":"Other",
+"土台マイナス":"Foundation deduction",
+"上棟マイナス":"Erection deduction",
+"とびマイナス":"Tobi deduction",
+"施工ミスマイナス":"Workmanship deduction",
+"人件費":"Labor",
+"外注費":"Subcontractors",
+"材料費":"Materials",
+"車両費":"Vehicles",
+"燃料費":"Fuel",
+"ガソリン代":"Gasoline",
+"高速代":"Tolls",
+"道具代":"Tools",
+"接待交際費":"Entertainment",
+"保険料":"Insurance",
+"事務経費":"Office costs",
+"赤点合計":"Total deductions",
+"経費合計":"Total expenses",
+"差引利益":"Net balance",
+"支出":"Spending",
+"赤字額":"Deficit",
+"収入充当分":"Covered spending",
+"施工件数":"Jobs",
+"編集":"Edit",
+"削除":"Delete",
+"登録データなし":"No transactions",
+"保存しました":"Saved",
+"保存できませんでした":"Save failed",
+"入力内容を確認してください":"Check your entries",
+"この明細を削除しますか？":"Delete this transaction?",
+"現在のデータを置き換えますか？":"Replace current data?",
+"復元しました":"Restored",
+"復元できませんでした":"Restore failed"
 };
 
-const tr=k=>T[k]?T[k][lang==="en"?1:0]:k;
-const yen=n=>Number(n).toLocaleString(lang==="en"?"en-US":"ja-JP")+(lang==="en"?" JPY":"円");
-const dateString=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+let lang="ja";
+let records=[];
+let prices={...defaults};
+let company="株式会社ゴリテック";
+let blocked=false;
+let editing=null;
+let selectedPart=1;
+
+const now=new Date();
+let year=now.getFullYear();
+let month=now.getMonth();
+
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 const monthKey=()=>year+"-"+pad(month+1);
-const monthLabel=()=>lang==="en"?year+"/"+pad(month+1):year+"年"+(month+1)+"月";
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":
+const tr=s=>lang==="en"?(EN[s]||s):s;
+const yen=n=>Number(n).toLocaleString("ja-JP")+(lang==="en"?" JPY":"円");
+const valid=n=>Number.isSafeInteger(n)&&n>=0;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+
+function node(tag,text,cls){
+const e=document.createElement(tag);
+if(text!==undefined)e.textContent=text;
+if(cls)e.className=cls;
+return e;
+}
+
+function status(s,error=false){
+$("status").textContent=tr(s);
+$("status").className=error?"minus":"plus";
+}
+
+function normalize(raw){
+const arr=Array.isArray(raw)?raw:raw&&raw.records;
+if(!Array.isArray(arr))throw Error("Unknown data");
+
+return arr.map(r=>{
+const group=r.group||r.type;
+const category=r.category;
+const quantity=Number(r.quantity??r.qty??1);
+const price=Number(r.price??r.unitPrice);
+const total=price*quantity;
+const part=Number(r.part||1);
+
+if(!categories[group]||
+!categories[group].includes(category)||
+typeof r.date!=="string"||
+!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||
+!valid(price)||price<1||
+!valid(quantity)||quantity<1||
+!valid(total)||
+part<1||part>4||!Number.isInteger(part))
+throw Error("Unknown record");
+
+if(r.total!==undefined&&Number(r.total)!==total)
+throw Error("Total mismatch");
+
+return {
+...r,
+id:String(r.id||uid()),
+date:r.date,
+group,category,part,
+site:String(r.site||""),
+price,quantity,total
+};
+});
+}
+
+function load(){
+try{
+const raw=localStorage.getItem(KEY);
+if(raw)records=normalize(JSON.parse(raw));
+
+const s=JSON.parse(localStorage.getItem(SETTINGS)||"null");
+if(s){
+if(typeof s.company==="string")company=s.company;
+if(s.prices){
+for(const k of Object.keys(defaults)){
+if(valid(s.prices[k]))prices[k]=s.prices[k];
+}
+}
+}
+
+lang=localStorage.getItem(LANGKEY)==="en"?"en":"ja";
+
+}catch(e){
+blocked=true;
+status("旧データを確認できません。上書きを停止しました。",true);
+}
+}
+
+function save(next,restore=false){
+if(blocked&&!restore){
+alert("保存停止中です。バックアップを確認してください。");
+return false;
+}
+
+try{
+localStorage.setItem(KEY,JSON.stringify(next));
+records=next;
+blocked=false;
+status("保存しました");
+return true;
+}catch(e){
+status("保存できませんでした",true);
+return false;
+}
+}
+
+function draft(){
+try{
+const values={};
+for(const k of ["date","group","category","site","price","quantity"])
+values[k]=$(k).value;
+
+localStorage.setItem(DRAFT,JSON.stringify({
+values,selectedPart,editing,year,month
+}));
+}catch(e){
+status("入力途中の保存に失敗しました",true);
+}
+}
+
+function options(el,items){
+const old=el.value;
+el.replaceChildren();
+for(const [v,n] of items)
+el.append(new Option(tr(n),v));
+if(items.some(a=>a[0]===old))el.value=old;
+}
+
+function updateCategories(setPrice=true){
+const g=$("group").value;
+options($("category"),categories[g].map(c=>[c,c]));
+
+$("categoryLabel").textContent=tr(
+g==="income"?"施工種類":
+g==="deduction"?"赤点種類":"経費種類"
+);
+
+updatePart();
+if(setPrice)autoPrice();
+preview();
+}
+
+function updatePart(){
+$("partArea").hidden=!($("group").value==="income"&&$("category").value==="一棟請負");
+
+Array.from($("partArea").children).forEach((b,i)=>{
+b.className=i+1===selectedPart?"active":"";
+});
+}
+
+function choosePart(n){
+selectedPart=n;
+updatePart();
+autoPrice();
+preview();
+draft();
+}
+
+function autoPrice(){
+let c=$("category").value;
+if(c==="一棟請負")c+=selectedPart;
+$("price").value=prices[c]||"";
+}
+
+function preview(){
+const n=Number($("price").value)*Number($("quantity").value);
+const minus=$("group").value!=="income";
+$("preview").textContent=(minus?"−":"")+yen(n);
+$("preview").className="big "+(minus?"minus":"plus");
+}
+
+function resetForm(){
+editing=null;
+$("site").value="";
+$("quantity").value=1;
+autoPrice();
+formLabels();
+preview();
+draft();
+}
+
+function formLabels(){
+$("formTitle").textContent=tr(editing?"登録内容の編集":"施工・収支登録");
+$("saveButton").textContent=tr(editing?"変更を保存":"登録・自動保存");
+$("cancelButton").hidden=!editing;
+}
+
+function translate(){
+document.documentElement.lang=lang;
+document.querySelectorAll("[data-t]").forEach(e=>{
+e.textContent=tr(e.dataset.t);
+});
+
+$("language").value=lang;
+$("companyTitle").textContent=company;
+$("companyInput").value=company;
+
+options($("group"),[
+["income","収入"],
+["deduction","赤点・マイナス"],
+["expense","経費"]
+]);
+
+updateCategories(false);
+formLabels();
+settingsRows();
+render();
+preview();
+}
+
+function settingsRows(){
+$("priceSettings").replaceChildren();
+
+for(const k of Object.keys(defaults)){
+const label=node("label",tr(k));
+const input=node("input");
+input.type="number";
+input.min="0";
+input.step="1";
+input.value=prices[k];
+input.dataset.price=k;
+$("priceSettings").append(label,input);
+}
+}
+
+function saveSettings(){
+const next={...prices};
+
+for(const e of document.querySelectorAll("[data-price]")){
+const n=Number(e.value);
+if(!valid(n)){
+alert(tr("入力内容を確認してください"));
+return;
+}
+next[e.dataset.price]=n;
+}
+
+const name=$("companyInput").value.trim();
+if(!name)return;
+
+try{
+localStorage.setItem(SETTINGS,JSON.stringify({
+company:name,prices:next
+}));
+company=name;
+prices=next;
+$("settings").hidden=true;
+translate();
+if(!editing)autoPrice();
+preview();
+draft();
+status("保存しました");
+}catch(e){
+status("保存できませんでした",true);
+}
+}
+
+function monthly(){
+return records.filter(r=>r.date.slice(0,7)===monthKey());
+}
+
+function sum(arr){
+return arr.reduce((s,r)=>s+r.total,0);
+}
+
+function chart(id,items,negative=false){
+const box=$(id);
+box.replaceChildren();
+
+const total=items.reduce((s,a)=>s+a[1],0);
+const pie=node("div",undefined,"pie");
+
+let start=0;
+const stops=[];
+
+for(const [name,value,color] of items){
+if(value<=0||total<=0)continue;
+const end=start+value/total*100;
+stops.push(color+" "+start+"% "+end+"%");
+start=end;
+}
+
+if(stops.length)
+pie.style.background="conic-gradient("+stops.join(",")+")";
+
+box.append(pie,node("div",(negative?"−":"")+yen(total),"big "+(negative?"minus":"")));
+
+for(const [name,value,color,sign] of items){
+const line=node("div",undefined,"legend");
+line.style.borderColor=color;
+
+const percent=total?(value/total*100).toFixed(1):"0.0";
+
+line.append(
+node("div",tr(name)+" "+percent+"%"),
+node("strong",(negative||sign?"−":"")+yen(value),negative||sign?"minus":"")
+);
+
+box.append(line);
+}
+}
+
+function breakdown(group,arr){
+return categories[group].map((c,i)=>[
+c,
+sum(arr.filter(r=>r.group===group&&r.category===c)),
+colors[group][i%colors[group].length]
+]);
+}
+
+function detail(label,value,cls){
+const row=node("div",undefined,"line");
+row.append(node("strong",tr(label)),node("strong",value,cls));
+$("details").append(row);
+}
+
+function render(){
+const arr=monthly();
+const income=sum(arr.filter(r=>r.group==="income"));
+const deduction=sum(arr.filter(r=>r.group==="deduction"));
+const expense=sum(arr.filter(r=>r.group==="expense"));
+const spending=deduction+expense;
+const profit=income-spending;
+
+const label=lang==="en"?monthKey():year+"年"+(month+1)+"月";
+
+$("monthTitle").textContent=label;
+$("reportMonth").textContent=label;
+
+$("totalIncome").textContent=yen(income);
+$("totalExpense").textContent="−"+yen(spending);
+$("totalProfit").textContent=yen(profit);
+$("totalProfit").className="big "+(profit<0?"minus":"plus");
+
+chart("incomeChart",breakdown("income",arr));
+chart("deductionChart",breakdown("deduction",arr),true);
+chart("expenseChart",breakdown("expense",arr),true);
+
+if(profit>=0){
+chart("balanceChart",[
+["支出",spending,"#d73535",true],
+["利益",profit,"#26945b"]
+]);
+}else{
+chart("balanceChart",[
+["収入充当分",income,"#d73535",true],
+["赤字額",-profit,"#861d29",true]
+]);
+}
+
+$("details").replaceChildren();
+
+for(const c of categories.income){
+const list=arr.filter(r=>r.group==="income"&&r.category===c);
+const qty=list.reduce((s,r)=>s+r.quantity,0);
+detail(c,qty+(lang==="en"?" jobs / ":"件 / ")+yen(sum(list)),"orange");
+}
+
+detail("収入合計",yen(income),"orange");
+detail("赤点合計","−"+yen(deduction),"minus");
+detail("経費合計","−"+yen(expense),"minus");
+detail("支出合計","−"+yen(spending),"minus");
+detail("差引利益",yen(profit),profit<0?"minus":"plus");
+
+$("records").replaceChildren();
+
+if(!arr.length)
+$("records").append(node("p",tr("登録データなし")));
+
+for(const r of arr.slice().sort((a,b)=>b.date.localeCompare(a.date))){
+const box=node("div",undefined,"record");
+
+const name=tr(r.category)+(r.category==="一棟請負"?" "+r.part:"");
+const negative=r.group!=="income";
+
+box.append(
+node("strong",r.date+"　"+name),
+node("div",r.site),
+node("div",yen(r.price)+" × "+r.quantity),
+node("div",(negative?"−":"")+yen(r.total),"big "+(negative?"minus":"plus"))
+);
+
+const edit=node("button",tr("編集"),"noPrint");
+edit.onclick=()=>editRecord(r);
+
+const del=node("button",tr("削除"),"red noPrint");
+del.onclick=()=>{
+if(confirm(tr("この明細を削除しますか？"))){
+if(save(records.filter(x=>x.id!==r.id))){
+if(editing===r.id)resetForm();
+render();
+}
+}
+};
+
+box.append(edit,del);
+$("records").append(box);
+}
+}
+
+function editRecord(r){
+editing=r.id;
+selectedPart=r.part||1;
+$("date").value=r.date;
+$("group").value=r.group;
+updateCategories(false);
+$("category").value=r.category;
+$("site").value=r.site;
+$("price").value=r.price;
+$("quantity").value=r.quantity;
+updatePart();
+formLabels();
+preview();
+draft();
+$("entryForm").scrollIntoView({block:"start"});
+}
+
+function moveMonth(n){
+const d=new Date(year,month+n,1);
+year=d.getFullYear();
+month=d.getMonth();
+render();
+draft();
+}
+
+function download(text,name,type){
+const a=node("a");
+const url=URL.createObjectURL(new Blob([text],{type}));
+a.href=url;
+a.download=name;
+document.body.append(a);
+a.click();
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+
+function backup(){
+if(blocked){
+const raw=localStorage.getItem(KEY);
+if(raw)download(raw,"golitech-original.json","application/json");
+return;
+}
+
+download(JSON.stringify({
+records,company,prices
+},null,2),"golitech-backup-"+today()+".json","application/json");
+}
+
+function exportCSV(){
+const rows=[["日付","区分","項目","請負番号","現場","単価","数量","合計"]];
+
+for(const r of monthly()){
+rows.push([
+r.date,r.group,r.category,
+r.category==="一棟請負"?r.part:"",
+r.site,r.price,r.quantity,
+r.group==="income"?r.total:-r.total
+]);
+}
+
+const quote=v=>{
+let s=String(v);
+if(typeof v==="string"&&/^[=+@\-\t\r]/.test(s))s="'"+s;
+return '"'+s.replace(/"/g,'""')+'"';
+};
+
+download("\uFEFF"+rows.map(r=>r.map(quote).join(",")).join("\r\n"),
+"golitech-"+monthKey()+".csv","text/csv;charset=utf-8");
+}
+
+function bind(){
+$("group").onchange=()=>{
+selectedPart=1;
+updateCategories();
+draft();
+};
+
+$("category").onchange=()=>{
+selectedPart=1;
+updatePart();
+autoPrice();
+preview();
+draft();
+};
+
+for(const k of ["date","site","price","quantity"]){
+$(k).oninput=()=>{
+preview();
+draft();
+};
+}
+
+$("language").onchange=()=>{
+lang=$("language").value;
+try{localStorage.setItem(LANGKEY,lang)}catch(e){}
+translate();
+draft();
+};
+
+$("entryForm").onsubmit=e=>{
+e.preventDefault();
+
+const price=Number($("price").value);
+const quantity=Number($("quantity").value);
+const total=price*quantity;
+
+if(!$("date").value||!valid(price)||price<1||
+!valid(quantity)||quantity<1||!valid(total)){
+alert(tr("入力内容を確認してください"));
+return;
+}
+
+const r={
+id:editing||uid(),
+date:$("date").value,
+group:$("group").value,
+category:$("category").value,
+part:selectedPart,
+site:$("site").value.trim(),
+price,quantity,total
+};
+
+if(save([...records.filter(x=>x.id!==r.id),r])){
+const a=r.date.split("-");
+year=Number(a[0]);
+month=Number(a[1])-1;
+resetForm();
+render();
+}
+};
+
+$("restoreFile").onchange=async e=>{
+try{
+const f=e.target.files[0];
+if(!f)return;
+const raw=JSON.parse(await f.text());
+const next=normalize(raw);
+
+if(!confirm(tr("現在のデータを置き換えますか？")))return;
+
+if(save(next,true)){
+if(typeof raw.company==="string")company=raw.company;
+if(raw.prices){
+for(const k of Object.keys(defaults)){
+if(valid(raw.prices[k]))prices[k]=raw.prices[k];
+}
+}
+localStorage.setItem(SETTINGS,JSON.stringify({company,prices}));
+resetForm();
+translate();
+status("復元しました");
+}
+}catch(e){
+status("復元できませんでした",true);
+}finally{
+$("restoreFile").value="";
+}
+};
+
+window.addEventListener("pagehide",draft);
+}
+
+function init(){
+load();
+
+$("date").value=today();
+translate();
+autoPrice();
+
+try{
+const d=JSON.parse(localStorage.getItem(DRAFT)||"null");
+
+if(d&&d.values){
+if(categories[d.values.group])
+$("group").value=d.values.group;
+
+updateCategories(false);
+
+if(categories[$("group").value].includes(d.values.category))
+$("category").value=d.values.category;
+
+for(const k of ["date","site","price","quantity"]){
+if(typeof d.values[k]==="string")
+$(k).value=d.values[k];
+}
+
+selectedPart=[1,2,3,4].includes(d.selectedPart)?d.selectedPart:1;
+editing=records.some(r=>r.id===d.editing)?d.editing:null;
+
+if(Number.isInteger(d.year)&&Number.isInteger(d.month)&&d.month>=0&&d.month<=11){
+year=d.year;
+month=d.month;
+}
+}
+}catch(e){}
+
+updatePart();
+formLabels();
+preview();
+render();
+bind();
+}
+
+try{
+init();
+}catch(e){
+status("起動エラー: "+e.message,true);
+}
+</script>
+</body>
+</html>
